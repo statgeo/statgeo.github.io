@@ -61,6 +61,8 @@
     pace = 1 - 0.7 * sigma;   // the noise drifts more slowly where there is most of it
     noteValue.textContent = 'noise level \u03c3 = ' + sigma.toFixed(2);
     var cx = W / 2, cy = H / 2, sx = W * 0.42, sy = H * 0.42;
+    var box = document.querySelector('main'), rect = box ? box.getBoundingClientRect() : null;
+    var col = rect ? [rect.left, rect.right] : [0, W];
     for (var pass = 0; pass < 2; pass++) {
       for (k = 0; k < pts.length; k++) {
         var p = pts[k];
@@ -78,9 +80,13 @@
         var th = drift * p.rate, ex = p.e[0] * Math.cos(th) + p.e[2] * Math.sin(th);
         var ey = p.e[1] * Math.cos(th) + p.e[3] * Math.sin(th);
         var keep = Math.sqrt(1 - s * s);
-        ctx.fillStyle = 'rgba(' + (p.red ? BURGUNDY : PURPLE) + ',' + p.alpha.toFixed(2) + ')';
+        var px = cx + keep * (x0 - cx) + s * ex * sx, py = cy + keep * (y0 - cy) + s * ey * sy;
+        // samples behind the text column are drawn fainter, so they never compete with the words
+        var edge = Math.min(px - col[0], col[1] - px);
+        var fade = edge <= 0 ? 1 : Math.max(0.3, 1 - edge / 70);
+        ctx.fillStyle = 'rgba(' + (p.red ? BURGUNDY : PURPLE) + ',' + (p.alpha * fade).toFixed(3) + ')';
         ctx.beginPath();
-        ctx.arc(cx + keep * (x0 - cx) + s * ex * sx, cy + keep * (y0 - cy) + s * ey * sy, p.size, 0, 2 * Math.PI);
+        ctx.arc(px, py, p.size * (fade < 1 ? 0.85 : 1), 0, 2 * Math.PI);
         ctx.fill();
       }
     }
